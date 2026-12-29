@@ -57,6 +57,7 @@ jobs:
 
       - name: Generate & apply Android launcher icons from icon-1024.png
         run: |
+          rm -rf android/app/src/main/res/mipmap-anydpi-v26
           python3 -m pip install --quiet pillow
           python3 - << 'PY'
           import os
