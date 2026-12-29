@@ -23,13 +23,17 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Bundle offline libraries & set splash time to 1s
+      - name: Bundle offline libraries, Arabic CMaps & set splash time to 1s
         run: |
-          mkdir -p www/vendor
+          mkdir -p www/vendor/cmaps www/vendor/standard_fonts
           curl -fsSL https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js -o www/vendor/pdf.min.js
           curl -fsSL https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js -o www/vendor/pdf.worker.min.js
           curl -fsSL https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js -o www/vendor/lucide.min.js
           curl -fsSL https://cdn.tailwindcss.com/3.4.17 -o www/vendor/tailwind.js
+          # Download PDF.js Arabic/Unicode CMaps & Standard Fonts for proper offline text rendering
+          npm --prefix /tmp/pdfjs-assets install --no-save pdfjs-dist@3.11.174
+          cp -r /tmp/pdfjs-assets/node_modules/pdfjs-dist/cmaps/* www/vendor/cmaps/
+          cp -r /tmp/pdfjs-assets/node_modules/pdfjs-dist/standard_fonts/* www/vendor/standard_fonts/
           python3 - << 'PY'
           import re
           p = "www/index.html"
@@ -40,6 +44,10 @@ jobs:
           s = s.replace("https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js", "./vendor/lucide.min.js")
           s = s.replace("https://cdn.tailwindcss.com/3.4.17", "./vendor/tailwind.js")
           s = s.replace("setTimeout(hideSplash, 1800);", "setTimeout(hideSplash, 1000);")
+          s = s.replace(
+              "pdfjsLib.getDocument({ data: bytes.slice() })",
+              "pdfjsLib.getDocument({ data: bytes.slice(), cMapUrl: './vendor/cmaps/', cMapPacked: true, standardFontDataUrl: './vendor/standard_fonts/' })"
+          )
           s = re.sub(r'\s*<link[^>]*fonts\.googleapis\.com[^>]*>', '', s)
           s = re.sub(r'\s*<link[^>]*fonts\.gstatic\.com[^>]*>', '', s)
           with open(p, "w", encoding="utf-8") as f:
