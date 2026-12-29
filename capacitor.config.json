@@ -1,0 +1,11 @@
+{
+  "appId": "tech.ebx.daftar",
+  "appName": "دفتر PDF",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "backgroundColor": "#059669"
+  }
+}
