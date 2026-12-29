@@ -23,7 +23,7 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Bundle all libraries locally for 100% offline APK
+      - name: Bundle offline libraries & set splash time to 1s
         run: |
           mkdir -p www/vendor
           curl -fsSL https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js -o www/vendor/pdf.min.js
@@ -39,6 +39,7 @@ jobs:
           s = s.replace("https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js", "./vendor/pdf.worker.min.js")
           s = s.replace("https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js", "./vendor/lucide.min.js")
           s = s.replace("https://cdn.tailwindcss.com/3.4.17", "./vendor/tailwind.js")
+          s = s.replace("setTimeout(hideSplash, 1800);", "setTimeout(hideSplash, 1000);")
           s = re.sub(r'\s*<link[^>]*fonts\.googleapis\.com[^>]*>', '', s)
           s = re.sub(r'\s*<link[^>]*fonts\.gstatic\.com[^>]*>', '', s)
           with open(p, "w", encoding="utf-8") as f:
@@ -77,6 +78,27 @@ jobs:
                   os.makedirs(out, exist_ok=True)
                   im.resize((sz, sz), Image.LANCZOS).save(os.path.join(out, "ic_launcher.png"))
                   im.resize((sz, sz), Image.LANCZOS).save(os.path.join(out, "ic_launcher_round.png"))
+          PY
+
+      - name: Match Android splash background to emerald theme
+        run: |
+          python3 - << 'PY'
+          import os
+          for path in [
+              "android/app/src/main/res/values/styles.xml",
+              "android/app/src/main/res/values-night/styles.xml"
+          ]:
+              if os.path.exists(path):
+                  with open(path, "r", encoding="utf-8") as f:
+                      xml = f.read()
+                  if "windowSplashScreenBackground" not in xml:
+                      xml = xml.replace(
+                          "</style>",
+                          '        <item name="android:windowBackground">#059669</item>\n        <item name="android:windowSplashScreenBackground">#059669</item>\n    </style>',
+                          1
+                      )
+                      with open(path, "w", encoding="utf-8") as f:
+                          f.write(xml)
           PY
 
       - name: Register "Open with Daftar PDF" intent filter
